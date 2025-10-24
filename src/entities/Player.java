@@ -24,9 +24,9 @@ public class Player extends GameObject{
     // Media SHOOT  = new Media(getClass().getResource("/shoot.mp3").toExternalForm());
     // Media boom = new Media(getClass().getResource("/explosion1.mp3").toExternalForm());
     // Movement speed
-    private double SPEED = 9;
+    private double SPEED = 7;
     public double FireRate;
-    public double FIRE_RATE=20;
+    public double FIRE_RATE=60;
 
     // Movement flags w w
     private boolean moveLeft;
@@ -76,8 +76,8 @@ public class Player extends GameObject{
             else y += SPEED;
         }
         if (moveForward) {
-            if (y <SpaceShooter.HEIGHT/4+3)
-                y = SpaceShooter.HEIGHT/4;
+            if (y <SpaceShooter.HEIGHT/4*3+3)
+                y = SpaceShooter.HEIGHT/4*3;
             else if(moveLeft||moveRight){
                 y -= (double) SPEED / Math.sqrt(2);
             }
@@ -106,9 +106,9 @@ public class Player extends GameObject{
     public void Powerup() {
         if(FIRE_RATE>10)
         FIRE_RATE -=0.3;
-        if(SPEED<13)
+        if(SPEED<9)
         this.SPEED +=0.25;
-        setHealth(health+2);
+        setHealth(health+3);
     }
     public void setTakingdame(boolean takingdame) {
         this.takingdame = takingdame;
@@ -216,5 +216,8 @@ public class Player extends GameObject{
      */
     public void setHealth(int health) {
         this.health = health;
+    }
+    public double getSPEED() {
+        return SPEED;
     }
 }

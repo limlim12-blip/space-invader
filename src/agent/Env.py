@@ -23,41 +23,32 @@ class SpaceInvaderEnv(gym.Env):
 
         self.observation_space = spaces.Dict(
             {
-                "Player":spaces.Box(low=-np.inf, high=np.inf, shape=(2,), dtype=np.float64),
-                "Boss":spaces.Box(low=-np.inf, high=np.inf, shape=(2,), dtype=np.float64),
-                "Star":spaces.Box(low=-np.inf, high=np.inf, shape=(2,), dtype=np.float64),
+                "Player":spaces.Box(low=0, high=800, shape=(3,), dtype=np.float64),
+                "Boss":spaces.Box(low=0, high=800, shape=(3,), dtype=np.float64),
+                "Star":spaces.Box(low=0, high=800, shape=(2,), dtype=np.float64),
 
 
 
-                "Enemies":spaces.Box(low=-np.inf, high=np.inf, shape=(20,), dtype=np.float64),
-                "Moon":spaces.Box(low=-np.inf, high=np.inf, shape=(20,), dtype=np.float64),
-                "Ebullets":spaces.Box(low=-np.inf, high=np.inf, shape=(40,), dtype=np.float64),
+                "Enemies":spaces.Box(low=0, high=800, shape=(10,), dtype=np.float64),
+                "Moon":spaces.Box(low=0, high=800, shape=(20,), dtype=np.float64),
+                "Ebullets":spaces.Box(low=0, high=800, shape=(10,), dtype=np.float64),
             }
         )
 
         #[0: stay, 1: move left, 2: move right, 3: shoot]
         self.action_space = spaces.Discrete(4)
-        self.steps=0
 
     def get_obs(self):
-        self.player = self.game_java.getPlayer()#return player
-        self.enemies = self.game_java.getEnemies() #2D array[][x/y]
-        self.star = self.game_java.getUp()#2D array[][x/y]
-        self.boss = self.game_java.getBoss()#2D array[][x/y]
-        self.Moon = self.game_java.getMoon()#2D array[][x/y]
-        self.eBullets = self.game_java.geteBullets()#2D array[][x/y]
-
         
         obs = {
-                "Player":np.array([self.player.getX(),self.player.getY()]),
-                "Boss": np.array(self.boss).flatten(),
-                "Star": np.array(self.star).flatten(),
+                "Player":np.array([self.game_java.getPlayer().getX(),self.game_java.getPlayer().getY(),self.game_java.getPlayer().getHealth()]),
+                "Boss": np.array(self.game_java.getBoss()),
+                "Star": np.array(self.game_java.getUp()),
 
 
-
-                "Enemies": np.array(self.enemies).flatten(),
-                "Moon": np.array(self.Moon).flatten(),
-                "Ebullets": np.array(self.eBullets).flatten(),
+                "Enemies": np.array(self.game_java.getEnemies() ),
+                "Moon": np.array(self.game_java.getMoon()),
+                "Ebullets": np.array(self.game_java.geteBullets()),
             }
         
         return obs
@@ -67,15 +58,12 @@ class SpaceInvaderEnv(gym.Env):
 
 
         # Compute reward
-        reward = int(self.get_reward())
 
         # Check done
         done = bool(self.game_java.getGameOver())
-        self.steps+=1
         info = {}
-        self.state = self.get_obs()
 
-        return self.state, reward, done, False, info
+        return self.get_obs(), self.get_reward(), done, False, info
 
     def reset(self, seed = None, options = None):
         """Reset the Java game and return initial state."""

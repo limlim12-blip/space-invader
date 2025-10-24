@@ -15,9 +15,9 @@ public class Satellite extends Enemy
         if (!boss.exploding||!exploding) {
             
         
-        time += 0.02*((51-(double)boss.health)/10);
-        x = boss.centerX() + 220 * Math.cos(time);
-        y = boss.centerY() + 220 * Math.sin(time);
+        time += 0.005*((51-(double)boss.health)/10);
+        x = boss.centerX() + 100 * Math.cos(time);
+        y = boss.centerY() + 100 * Math.sin(time);
         }
     }
     @Override

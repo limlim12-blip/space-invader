@@ -17,7 +17,6 @@ public class BossEnemy extends Enemy {
     // Health points of the boss
     public int health;
 
-    double time;
     // Hitbox dimensions
     private static final int WIDTH = 100;
     private static final int HEIGHT = 100;
@@ -25,7 +24,7 @@ public class BossEnemy extends Enemy {
 
     // Media dead = new Media(getClass().getResource("/explosion.mp3").toExternalForm());
     // Horizontal movement speed
-    private double FireRate=50;
+    private double FireRate=60;
     static final Image BOSS_IMAGE = new Image(BossEnemy.class.getResourceAsStream("/boss.png"));
     /**
      * Constructs a BossEnemy at the given coordinates.
@@ -37,20 +36,90 @@ public class BossEnemy extends Enemy {
         setHealth(50);
         setDead(false);
         phase = 0;
+        centerX = x;
+        centerY = y;
+        this.dashCooldown = 240 + random.nextInt(240);
     }
 
     /**
      * Update boss's position and behavior each frame.
      */
+    private enum State {
+        ORBITING,
+        DASHING,
+        RETURNING // Add this new state
+    }
+
+    private State currentState = State.ORBITING; 
+    private double dashCooldown;                  
+    private double dashTargetX;                   
+    private double dashTargetY;                   
+    Random random = new Random();
+    double time=0;
+    double frequency = 0.05;   
+    double centerX; 
+    double centerY;
+    double amplitudeX = 150.0; 
+    double amplitudeY = 75.0;  
     @Override
-    public void update() {
-        if(!exploding){
-        time += (((double)(new Random().nextInt(8)+3))/100)*((51-(double)this.health)/40);
-        x = 200 + 70 * Math.sin(1.5 * time) + 150 * Math.sin(1.1 * time)*Math.cos(time*1.5);
-        y = 600 * Math.pow(Math.sin(1.1 * time), 2) + 175 * Math.abs(Math.sin(1.9 * time)*Math.cos(time*0.2));
-        FireRate--;
-        }   
-        setDead(explosionStep>=30);
+    public void update(Player player) {
+        if (!exploding) {
+            if (currentState == State.DASHING) {
+                // DASHING BEHAVIOR 
+                double dirX = this.dashTargetX - this.x;
+                double dirY = this.dashTargetY - this.y;
+                double distance = Math.sqrt(dirX * dirX + dirY * dirY);
+
+                if (distance < 8.0) { 
+                    this.currentState = State.RETURNING; 
+                } else {
+                    this.x += (dirX / distance) * 8.0; 
+                    this.y += (dirY / distance) * 8.0;
+                }
+
+            } else if (currentState == State.RETURNING) {
+                double dirX = this.centerX - this.x;
+                double dirY = this.centerY - this.y;
+                double distance = Math.sqrt(dirX * dirX + dirY * dirY);
+
+                if (distance < 4.0) { // returnSpeed is 4.0
+                    this.currentState = State.ORBITING;
+                } else {
+                    this.x += (dirX / distance) * 4.0; 
+                    this.y += (dirY / distance) * 4.0;
+                }
+
+            } else { 
+
+                this.time += frequency;
+                double targetX = player.getX();
+                this.centerX += (targetX - this.centerX) * 0.01; 
+                this.centerY += (160.0 - this.centerY) * 0.01;   
+                this.centerX = Math.max(this.amplitudeX, Math.min(this.centerX, 450 - this.amplitudeX));
+                
+                this.amplitudeX = 
+                    (200.0 / 2.0) + 
+                    (200.0 / 2.0) * Math.sin(this.time * 0.02); 
+                
+                this.x = this.centerX + this.amplitudeX * Math.cos(this.time);
+                this.y = this.centerY + this.amplitudeY * Math.sin(this.time);
+                
+                FireRate--;
+                dashCooldown--;
+                if (dashCooldown <= 0) {
+                    this.currentState = State.DASHING;
+                    this.dashTargetX = Math.max(0, Math.min(player.getX(), 450));
+                    this.dashTargetY = Math.max(0, Math.min(player.getY(), 800));
+                    this.dashCooldown = 240 + random.nextInt(240);
+                }
+            }
+
+            this.x = Math.max(0, Math.min(this.x, 450));
+            this.y = Math.max(0, Math.min(this.y, 800)); 
+        }
+        
+        // --- Death Condition Check ---
+        setDead(explosionStep >= 30);
     }
 
 
@@ -91,13 +160,13 @@ public class BossEnemy extends Enemy {
 
     public void phase(List<Satellite> moon,int count) {
         moon.clear();
-    for (int i = 0; i < count; i++) {
-        double angle = 2 * Math.PI * i / count - Math.PI / 2; 
-        double x = centerX() + 180 * Math.cos(angle);
-        double y = centerY() + 180 * Math.sin(angle);
-        moon.add(new Satellite(x, y,angle));
-        System.out.println( x + ", " + y);
-}
+        for (int i = 0; i < count; i++) {
+                double angle = 2 * Math.PI * i / count - Math.PI / 2; 
+                double x = centerX() + 180 * Math.cos(angle);
+                double y = centerY() + 180 * Math.sin(angle);
+                moon.add(new Satellite(x, y,angle));
+                System.out.println( x + ", " + y);
+        }
     }
 
     /**

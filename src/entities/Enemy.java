@@ -110,4 +110,12 @@ public class Enemy extends GameObject {
     public boolean isDead() {
         return dead;
     }
+
+    /**
+     * Update boss's position and behavior each frame.
+     */
+    public void update(Player player) {
+        // TODO Auto-generated method stub
+        throw new UnsupportedOperationException("Unimplemented method 'update'");
+    }
 }

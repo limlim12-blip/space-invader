@@ -2,9 +2,10 @@ package gamestate;
 // import py4j.GatewayServer;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Random;
-
+import java.util.Comparator;
 import entities.BossEnemy;
 import entities.Bullet;
 // import entities.DataGame;
@@ -108,7 +109,6 @@ public class SpaceShooter extends Application {
                         }
                     }
                     gamerender(gc);
-                    gamerender(gc);
             }
         };
         timer.start();
@@ -116,7 +116,7 @@ public class SpaceShooter extends Application {
     }
     
     long HUMAN_MODE = 60; 
-    long AI_MODE = 300; 
+    long AI_MODE = 200; 
     long FPNS = 1_000_000_000 / AI_MODE;  // SET FRAME PER NANOSECOND 
     public Thread updateThread=null;
     
@@ -133,7 +133,7 @@ public class SpaceShooter extends Application {
 
                 while (lag >= FPNS) {
                     if (!gameOver){ gameupdate();
-                        steps++;
+                        steps = steps++/10000;
                     }
                     lag -= FPNS;
                 }
@@ -208,7 +208,7 @@ public class SpaceShooter extends Application {
     
     protected void gameupdate() {
         if (!bossExists) spawnEnemy();
-        if (score!= 0&& score %40 == 0 && !bossExists) spawnBossEnemy();
+        if (score!= 0&& score %100 == 0 && !bossExists) spawnBossEnemy();
         if (up == null) spawnPowerUp();
 
 
@@ -220,16 +220,16 @@ public class SpaceShooter extends Application {
                 up.remove(0);
         }
         if (bossExists && boss != null) {
-            boss.update();
+            boss.update(player);
             bossExists = !boss.isDead();
             if (boss.health == 40 && moon.size() < 2)
                 boss.phase(moon, 2);
-            if (boss.health == 30 && moon.size() < 4)
+            else if (boss.health == 30 && moon.size() < 4)
                 boss.phase(moon, 4);
-            if (boss.health == 20 && moon.size() < 6)
+            else if (boss.health == 20 && moon.size() < 6)
                 boss.phase(moon, 6);
-            if (boss.health == 10 && moon.size() < 10)
-                boss.phase(moon, 10);
+            else if (boss.health == 10 && moon.size() < 8)
+                boss.phase(moon, 8);
             boss.shoot(eBullets);
             for (int i = eBullets.size() - 1; i >= 0; i--) {
                 eBullets.get(i).update();
@@ -257,28 +257,21 @@ public class SpaceShooter extends Application {
         enemies.removeIf(b -> b == null || b.isDead());
         bullets.removeIf(b -> b == null || b.isDead());
     }
+    int frameCount = 0;
+
     private void spawnEnemy() {
-        Random rand = new Random();
-        double spawnChance = 0.01 + 0.15 * Math.tanh(score / 800.0);
-
-        spawnChance += 0.01 * Math.sin(steps / 300.0);
-
-        if (rand.nextDouble() < spawnChance) {
-            int x = rand.nextInt(470) + 2; 
-            int y = 0;
-            if (rand.nextDouble() < 0.1) { 
-                for (int i = 0; i < 2+ rand.nextInt(2); i++) {
-                    enemies.add(new Enemy(x + rand.nextInt(30) - 40, y - i * 20));
-                }
-            } else {
-                enemies.add(new Enemy(x, 0));
-            }
+        frameCount++;
+        if (frameCount > 60 && Math.random() < 0.02 + score / 5000.0) {
+            enemies.add(new Enemy(new Random().nextInt(470) + 5, 0));
+            frameCount = 0;
         }
     }
 
+    int lastStar = 0;
     private void spawnPowerUp() {
-        if ((score+1)%3==0&&up.isEmpty()) {
-            up.add(new PowerUp(new Random().nextInt(325) + 2, 0));
+        if (lastStar != score && (score+1)%5==0 && up.isEmpty()) {
+            up.add(new PowerUp(new Random().nextInt(325) + 5, 0));
+            lastStar = score;
         }
     }
 
@@ -319,17 +312,16 @@ public class SpaceShooter extends Application {
             for (int i = bullets.size() - 1; i >= 0; i--) {
                 if (bullets.get(i).getBounds().intersects(up.get(0).getBounds())) {
                     up.get(0).setDead(true);
-                    ;
                     bullets.get(i).setDead(true);
                     player.Powerup();
-                    score++;
+                    score+=3;
                     levelUpShown = 15;
 
                 }
             }
             if (player.getBounds().intersects(up.get(0).getBounds())) {
                 player.Powerup();
-                score++;
+                score+=3;
                 up.get(0).setDead(true);
                 levelUpShown = 15;
             }
@@ -387,7 +379,6 @@ public class SpaceShooter extends Application {
                     }
                 }
             }
-
         }
     }
 
@@ -396,7 +387,6 @@ public class SpaceShooter extends Application {
             if (e.getY() > 830){
                 player.setHealth(player.getHealth() - 1);
             }
-
         }
         enemies.removeIf(b -> b.getY() >830 );
         bullets.removeIf(b -> b.getY() < 0);
@@ -518,52 +508,56 @@ public class SpaceShooter extends Application {
         updateThread();
     }
 
-    public void Action(int action){
+    public void Action(int action) {
         // gameupdate();        //!sync wiht Agent loop
         switch (action) {
             case 0: {
                 player.setMoveRight(false);
                 player.setMoveLeft(true);
                 player.setShooting(false);
+                player.setMoveForward(false);
+                player.setMoveBackward(false);
                 break;
             }
-            case 1:{
+            case 1: {
                 player.setMoveRight(false);
                 player.setMoveLeft(false);
                 player.setShooting(false);
+                player.setMoveForward(false);
+                player.setMoveBackward(false);
                 break;
             }
-            case 2:{
+            case 2: {
                 player.setMoveRight(true);
                 player.setMoveLeft(false);
                 player.setShooting(false);
+                player.setMoveForward(false);
+                player.setMoveBackward(false);
                 break;
             }
             case 3: {
                 player.setShooting(true);
                 player.setMoveRight(false);
                 player.setMoveLeft(false);
+                player.setMoveForward(false);
+                player.setMoveBackward(false);
                 break;
+
             }
-        
         }
     }
 
-    int reward = 0;
-    
     int health=20;
-    public int getReward() {
-        reward = score * 20+ steps/1000; 
-        if (player.getHealth() - health>0) {
-            reward = (health - player.getHealth())*10;
-            health=player.getHealth();
-        }
-        else if(player.getHealth()-health<0){
-            reward = (health - player.getHealth())*5;
-            health=player.getHealth();
-        }
+    int lastScore = 0;
+    public int getReward(){
+        int deltaHealth = player.getHealth() - health;
+        int reward = (score - lastScore) * 100;
+
+        if (deltaHealth > 0) reward += deltaHealth * 30;  
+        else if (deltaHealth < 0) reward += deltaHealth * 20;  
+        lastScore = score;
+        health = player.getHealth();
         return reward;
-        
     }
 
     public SpaceShooter getGame(){
@@ -580,24 +574,24 @@ public class SpaceShooter extends Application {
     public boolean getGameRunning() {
         return gameRunning;
     }
-    public double[][] getEnemies() {
-        double[][] arr = new double[10][2];
-        for (int i = 0; i < Math.min(enemies.size(),10); i++) {
-            Enemy e = enemies.get(i);
-            arr[i][0] = e.getX();
-            arr[i][1] = e.getY();
+    public double[] getEnemies() {
+        double[] arr = new double[10];
+        for (int i = 0; i < Math.min(enemies.size()*2,10); i+=2) {
+            Enemy e = enemies.get(i/2);
+            arr[i] = e.getX();
+            arr[i+1] = e.getY();
         }
         return arr;
     }
 
     public double[] getBoss() {
+        double[] arr = new double[3];
         if(boss==null){
-            double[] a ={-1,-1};
-            return a;
+            return arr;
         }
-        double[] arr = new double[2];
         arr[0] = boss.getX();
         arr[1] = boss.getY();
+        arr[2] = boss.getHealth();
         return arr;
     }
 
@@ -606,34 +600,34 @@ public class SpaceShooter extends Application {
         return player;
     }
 
-    public double[][] getMoon() {
+    public double[] getMoon() {
+        double[] arr = new double[20];
         if(boss==null)
-            return new double[10][2];
-        double[][] arr = new double[10][2];
-        for (int i = 0; i < moon.size(); i++) {
-            Satellite e = moon.get(i);
-            arr[i][0] = e.getX();
-            arr[i][1] = e.getY();
+            return arr;
+        for (int i = 0; i < Math.min(moon.size()*2,20); i+=2) {
+            Satellite e = moon.get(i/2);
+            arr[i] = e.getX();
+            arr[i+1] = e.getY();
         }
         return arr;
     }
-    public double[][] geteBullets() {
+    public double[] geteBullets() {
+        double[] arr = new double[10];
         if(boss==null)
-            return new double[20][2];
-        double[][] arr = new double[20][2];
-        for (int i = 0; i < Math.min(bullets.size(),20); i++) {
-            Bullet e = bullets.get(i);
-            arr[i][0] = e.getX();
-            arr[i][1] = e.getY();
+            return arr;
+        for (int i = 0; i < Math.min(10,eBullets.size()*2); i+=2) {
+            EnemyBullet e = eBullets.get(i/2);
+            arr[i] = e.getX();
+            arr[i+1] = e.getY();
         }
         return arr;
     }
-    public double[][] getUp() {
-        double[][] arr = new double[1][2];
-        for (int i = 0; i < up.size(); i++) {
-            PowerUp e = up.get(i);
-            arr[i][0] = e.getX();
-            arr[i][1] = e.getY();
+    public double[] getUp() {
+        double[] arr = new double[2];
+        if (!up.isEmpty()) {
+            PowerUp e = up.get(0);
+            arr[0] = e.getX();
+            arr[1] = e.getY();
         }
         return arr;
     }
